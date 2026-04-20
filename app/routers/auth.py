@@ -10,6 +10,11 @@ import secrets
 import string
 import smtplib
 from email.mime.text import MIMEText
+from fastapi import Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
@@ -59,7 +64,8 @@ def criar_token(data: dict):
     return jwt.encode(dados, settings.secret_key, algorithm=settings.algorithm)
 
 @router.post("/login")
-def login(dados: LoginSchema):
+@limiter.limit("5/minute")
+def login(request: Request, dados: LoginSchema):
     conn = get_connection()
     cur = conn.cursor()
     try:
