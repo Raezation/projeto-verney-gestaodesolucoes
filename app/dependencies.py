@@ -4,7 +4,7 @@ from jose import JWTError, jwt
 from .database import get_connection
 from .config import settings
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 def get_utilizador_atual(token: str = Depends(oauth2_scheme)):
     try:

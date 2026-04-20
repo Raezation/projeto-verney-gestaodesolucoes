@@ -13,6 +13,8 @@ from email.mime.text import MIMEText
 from fastapi import Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
+from fastapi.security import OAuth2PasswordRequestForm
+
 
 limiter = Limiter(key_func=get_remote_address)
 
@@ -91,9 +93,38 @@ def login(request: Request, dados: LoginSchema):
             "token_type": "bearer",
             "forcar_mudanca_password": utilizador["forcar_mudanca_password"]
         }
+    finally:        
+        cur.close()
+        conn.close()
+
+@router.post("/token")
+@limiter.limit("5/minute")
+def login_token(request: Request, form_data: OAuth2PasswordRequestForm = Depends()):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT * FROM utilizadores WHERE username = %s", (form_data.username,))
+        utilizador = cur.fetchone()
+
+        if not utilizador:
+            raise HTTPException(status_code=401, detail="Credenciais inválidas")
+
+        if utilizador["estado"] == "pendente":
+            raise HTTPException(status_code=403, detail="Conta ainda não aprovada")
+
+        if utilizador["estado"] == "rejeitado":
+            raise HTTPException(status_code=403, detail="Conta rejeitada")
+
+        if not pwd_context.verify(form_data.password, utilizador["password_hash"]):
+            raise HTTPException(status_code=401, detail="Credenciais inválidas")
+
+        token = criar_token({"sub": utilizador["username"], "is_admin": utilizador["is_admin"]})
+
+        return {"access_token": token, "token_type": "bearer"}
     finally:
         cur.close()
         conn.close()
+
 
 @router.post("/mudar-password")
 def mudar_password(dados: MudarPasswordSchema, utilizador = Depends(get_utilizador_atual)):
@@ -113,7 +144,7 @@ def mudar_password(dados: MudarPasswordSchema, utilizador = Depends(get_utilizad
         return {"mensagem": "Password alterada com sucesso"}
     finally:
         cur.close()
-        conn.close()
+        conn.close()    
 
 def enviar_email(destinatario: str, assunto: str, corpo: str):
     msg = MIMEText(corpo)
@@ -161,3 +192,4 @@ def recuperar_password(dados: RecuperarPasswordSchema):
     finally:
         cur.close()
         conn.close()
+
