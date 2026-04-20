@@ -75,3 +75,44 @@ def apagar_utilizador(id: int, admin = Depends(get_admin_atual)):
     finally:
         cur.close()
         conn.close()
+
+@router.get("/stats")
+def ver_stats(admin = Depends(get_admin_atual)):
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT COUNT(*) as total FROM problemas")
+        total = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM problemas WHERE estado = 'aberto'")
+        abertos = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM problemas WHERE estado = 'resolvido'")
+        resolvidos = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM problemas WHERE estado = 'aberto' AND prioridade = 'alto'")
+        alto = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM problemas WHERE estado = 'aberto' AND prioridade = 'medio'")
+        medio = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM problemas WHERE estado = 'aberto' AND prioridade = 'baixo'")
+        baixo = cur.fetchone()["count"]
+        
+        cur.execute("SELECT COUNT(*) as total FROM utilizadores WHERE estado = 'ativo' AND is_admin = FALSE")
+        professores = cur.fetchone()["count"]
+        
+        return {
+            "total_problemas": total,
+            "abertos": abertos,
+            "resolvidos": resolvidos,
+            "abertos_por_prioridade": {
+                "alto": alto,
+                "medio": medio,
+                "baixo": baixo
+            },
+            "total_professores": professores
+        }
+    finally:
+        cur.close()
+        conn.close()

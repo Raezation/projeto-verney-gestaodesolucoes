@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
-from .routers import auth, admin
+from .routers import auth, admin, problemas, comentarios
 
 app = FastAPI(title="Suporte Técnico Escolar")
 
@@ -15,6 +15,8 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(problemas.router)
+app.include_router(comentarios.router)
 
 @app.get("/")
 def root():
